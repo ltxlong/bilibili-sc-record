@@ -2,7 +2,7 @@
 // @name         B站直播间SC记录板
 // @namespace    http://tampermonkey.net/
 // @homepage     https://greasyfork.org/zh-CN/scripts/484381
-// @version      13.5.0
+// @version      13.5.1
 // @description  实时同步SC、同接、高能和舰长数据，可拖拽移动，可导出，可单个SC折叠，可侧折，可搜索，可记忆配置，可生成图片（右键菜单），活动页可用，直播全屏可用，黑名单功能，不用登录，多种主题切换，自动清除超过12小时的房间SC存储，可自定义SC过期时间，可指定用户进入直播间提示、弹幕高亮和SC转弹幕，可让所有的实时SC以弹幕方式展现，可自动点击天选，可自动跟风发送combo弹幕
 // @author       ltxlong
 // @match        *://live.bilibili.com/1*
@@ -1186,6 +1186,7 @@
 
         sc_timestamp_item.each(function() {
             let the_utd_item = $(this).closest('.sc_long_item');
+            if (!the_utd_item.length) { return; }
             if (the_utd_item[0].style.display === 'none') { return; }
 
             let [new_timestamp_diff, the_sc_item_expire_flag] = get_timestamp_diff($(this).html(), $(this).next().html());
@@ -5031,7 +5032,7 @@
                     let sc_data_show_bottom_div_item_width = 'width: 100%; ';
                     if (!bili_live_send_ui_one_flag) {
                         sc_data_show_bottom_div_width = 'width: 100%;';
-                        sc_data_show_bottom_div_style = 'margin-top: 3px; display: flex; ';
+                        sc_data_show_bottom_div_style = 'margin-top: -4px; display: flex; ';
                         sc_data_show_bottom_div_item_width = 'width: 42%; ';
                     }
 
@@ -6486,7 +6487,7 @@
                 margin: 15% auto;
                 padding: 20px;
                 border: 1px solid #888;
-                width: 42%;
+                width: 50%;
             }
 
             .sc_custom_modal_content p {
@@ -6886,7 +6887,7 @@
                 margin: 15% auto;
                 padding: 20px;
                 border: 1px solid #888;
-                width: 45%;
+                width: 60%;
             }
 
             .sc_live_panel_show_time_modal_content p {
@@ -7966,7 +7967,7 @@
                   margin: 15% auto;
                   padding: 20px;
                   border: 1px solid #888;
-                  width: 45%;
+                  width: 60%;
               }
 
               .sc_live_sc_to_danmu_show_modal_content p {
@@ -8505,7 +8506,7 @@
                   margin: 15% auto;
                   padding: 20px;
                   border: 1px solid #888;
-                  width: 45%;
+                  width: 60%;
               }
 
               .sc_live_special_tip_modal_content p {
@@ -8808,7 +8809,7 @@
                 margin: 3% auto;
                 padding: 20px;
                 border: 1px solid #888;
-                width: 60%;
+                width: 70%;
             }
 
             .sc_live_other_modal_content p {

@@ -2,7 +2,7 @@
 // @name         B站直播间SC记录板
 // @namespace    http://tampermonkey.net/
 // @homepage     https://greasyfork.org/zh-CN/scripts/484381
-// @version      13.4.6
+// @version      13.5.0
 // @description  实时同步SC、同接、高能和舰长数据，可拖拽移动，可导出，可单个SC折叠，可侧折，可搜索，可记忆配置，可生成图片（右键菜单），活动页可用，直播全屏可用，黑名单功能，不用登录，多种主题切换，自动清除超过12小时的房间SC存储，可自定义SC过期时间，可指定用户进入直播间提示、弹幕高亮和SC转弹幕，可让所有的实时SC以弹幕方式展现，可自动点击天选，可自动跟风发送combo弹幕
 // @author       ltxlong
 // @match        *://live.bilibili.com/1*
@@ -172,8 +172,8 @@
     let sc_side_fold_custom_auto_run_flag = false; // 是否在运行自动展现SC了
     let sc_side_fold_custom_stop_from_auto_flag = false; // 是否自动运行时间到的停止
 
-    let sc_panel_show_time_mode = 0; // 展开模式下，SC的显示模式：0-默认一直显示，1-停留30秒，2-停留1~120分钟，3-依照SC的时间停留，4-依照SC的时间，同时最多停留1~120分钟，5-停留30~300秒，6-停留20秒，7-停留10秒
-    let sc_panel_show_time_each_same = 0.5; // 模式1和2、4、5、6、7，所有SC停留多少分钟，默认半分钟，即30秒
+    let sc_panel_show_time_mode = 0; // 展开模式下，SC的显示模式：0-默认一直显示，1-停留30秒，2-停留1~120分钟，3-依照SC的时间停留，4-依照SC的时间，同时最多停留1~120分钟，5-停留30~300秒，6-停留20秒，7-停留10秒，8-停留5秒
+    let sc_panel_show_time_each_same = 0.5; // 模式1和2、4、5，所有SC停留多少分钟，默认半分钟，即30秒
     let sc_live_panel_show_time_click_stop_flag = false; // 是否点击【不记忆地显示醒目留言列表】后，过期检查暂停；点击【不记忆地隐藏过期醒目留言】后，过期检查继续
     let sc_live_panel_not_show_now_time_sc_flag = false; // 进入直播间的时候，不显示直播间正在挂着的SC
     let sc_live_panel_not_show_local_sc_flag = false; // 进入直播间的时候，不显示保存在本地的往期SC
@@ -1096,10 +1096,13 @@
         let time_diff_second = parseInt(time_diff_value / 1000, 10);
 
         if (sc_panel_show_time_mode) {
-            // 所有的SC至少停留30秒（开始循环的第一个30秒）
+            // 默认所有的SC至少停留30秒（开始循环的第一个30秒）
             if (sc_panel_show_time_mode === 3) {
                 // 依照SC的时间停留
-                if (the_sc_price >= 30 && the_sc_price < 50) {
+                if (the_sc_price === 2) {
+                    // 5秒过期
+                    if (time_diff_second >= 5) { the_sc_item_expire_flag = true; }
+                } else if (the_sc_price > 2 && the_sc_price < 50) {
                     // 1分钟过期
                     if (time_diff_second >= 60) { the_sc_item_expire_flag = true; }
                 } else if (the_sc_price >= 50 && the_sc_price < 100) {
@@ -1120,7 +1123,7 @@
                 }
             } else if (sc_panel_show_time_mode === 4) {
                 // 依照SC的时间，同时最多停留1~120分钟（取两者最小值）
-                if (the_sc_price >= 30 && the_sc_price < 50) {
+                if (the_sc_price < 50) {
                     // 1分钟过期
                     if (time_diff_second >= 60 || time_diff_second >= 60 * sc_panel_show_time_each_same) { the_sc_item_expire_flag = true; }
                 } else if (the_sc_price >= 50 && the_sc_price < 100) {
@@ -1139,6 +1142,15 @@
                     // 2小时过期
                     if (time_diff_second >= 60 * 120 || time_diff_second >= 60 * sc_panel_show_time_each_same) { the_sc_item_expire_flag = true; }
                 }
+            } else if (sc_panel_show_time_mode === 6) {
+                // 过期距离SC发送20秒
+                if (time_diff_second >= 20) { the_sc_item_expire_flag = true; }
+            } else if (sc_panel_show_time_mode === 7) {
+                // 过期距离SC发送10秒
+                if (time_diff_second >= 10) { the_sc_item_expire_flag = true; }
+            } else if (sc_panel_show_time_mode === 8) {
+                // 过期距离SC发送5秒
+                if (time_diff_second >= 5) { the_sc_item_expire_flag = true; }
             } else {
                 // 所有的SC停留 sc_panel_show_time_each_same 分钟
                 if (time_diff_second >= 60 * sc_panel_show_time_each_same) { the_sc_item_expire_flag = true; }
@@ -1173,10 +1185,18 @@
         let sc_expire_check_stop_flag = $(document).find('.sc_long_list').hasClass('sc_long_expire_check_stop');
 
         sc_timestamp_item.each(function() {
+            let the_utd_item = $(this).closest('.sc_long_item');
+            if (the_utd_item[0].style.display === 'none') { return; }
+
             let [new_timestamp_diff, the_sc_item_expire_flag] = get_timestamp_diff($(this).html(), $(this).next().html());
-            $(this).prev().html(new_timestamp_diff);
+
+            let the_utd_diff = $(this).prev();
+            if (the_utd_diff.text() !== new_timestamp_diff) {
+                the_utd_diff.text(new_timestamp_diff);
+            }
+
             if (sc_panel_fold_mode !== 0 && the_sc_item_expire_flag && !sc_expire_check_stop_flag) {
-                $(this).closest('.sc_long_item').addClass('sc_long_expire_tag_item').fadeOut(500);
+                the_utd_item.addClass('sc_long_expire_tag_item').fadeOut(500);
             }
         });
     }
@@ -5113,8 +5133,10 @@
             if (sc_show_arr.length > 0) {
                 for (let i = 0; i < sc_show_arr.length; i++){
                     // 追加到SC显示板
-                    update_sc_item(sc_show_arr[i], false);
-                    sc_set_buffer.add(sc_show_arr[i]['id']);
+                    if (!sc_set_buffer.has(sc_show_arr[i]['id'])) {
+                        update_sc_item(sc_show_arr[i], false);
+                        sc_set_buffer.add(sc_show_arr[i]['id']);
+                    }
                 }
 
                 if (sc_item_order_up_flag) {
@@ -5132,8 +5154,10 @@
 
                     for (let r = 0; r < sc_idb_data.length; r++){
                         // 追加到SC显示板
-                        update_sc_item(sc_idb_data[r], false);
-                        sc_set_buffer.add(sc_idb_data[r]['id']);
+                        if (!sc_set_buffer.has(sc_idb_data[r]['id'])) {
+                            update_sc_item(sc_idb_data[r], false);
+                            sc_set_buffer.add(sc_idb_data[r]['id']);
+                        }
                     }
 
                     sc_isListEmpty = false;
@@ -6986,7 +7010,7 @@
 
                             <div class="sc_live_panel_show_time_form_item">
                                 <input type="radio" id="sc_live_panel_show_time_sc_option" name="sc_live_panel_show_time_option" value="3" />
-                                <label for="sc_live_panel_show_time_sc_option">依照SC的时间过期</label>
+                                <label for="sc_live_panel_show_time_sc_option">依照SC的时间过期（30秒定时检查）</label>
                             </div>
 
                             <div class="sc_live_panel_show_time_form_item">
@@ -7009,6 +7033,11 @@
                             <div class="sc_live_panel_show_time_form_item">
                                 <input type="radio" id="sc_live_panel_show_time_sc_10_second" name="sc_live_panel_show_time_option" value="7" />
                                 <label for="sc_live_panel_show_time_sc_10_second">过期距离SC发送10秒（定时检查从30秒变为10秒）（设置后，刷新页面生效）</label>
+                            </div>
+
+                            <div class="sc_live_panel_show_time_form_item">
+                                <input type="radio" id="sc_live_panel_show_time_sc_5_second" name="sc_live_panel_show_time_option" value="8" />
+                                <label for="sc_live_panel_show_time_sc_5_second">过期距离SC发送5秒（定时检查从30秒变为5秒）（设置后，刷新页面生效）</label>
                             </div>
                             <br>
                         </div>
@@ -7064,7 +7093,7 @@
 
                             <div class="sc_live_panel_show_time_form_item">
                                 <input type="radio" id="sc_live_panel_show_time_sc_option_fullscreen" name="sc_live_panel_show_time_option_fullscreen" value="3" />
-                                <label for="sc_live_panel_show_time_sc_option_fullscreen">依照SC的时间过期</label>
+                                <label for="sc_live_panel_show_time_sc_option_fullscreen">依照SC的时间过期（30秒定时检查）</label>
                             </div>
 
                             <div class="sc_live_panel_show_time_form_item">
@@ -7080,13 +7109,18 @@
                             </div>
 
                             <div class="sc_live_panel_show_time_form_item">
-                                <input type="radio" id="sc_live_panel_show_time_sc_20_second_fullscreen" name="sc_live_panel_show_time_option" value="6" />
+                                <input type="radio" id="sc_live_panel_show_time_sc_20_second_fullscreen" name="sc_live_panel_show_time_option_fullscreen" value="6" />
                                 <label for="sc_live_panel_show_time_sc_20_second_fullscreen">过期距离SC发送20秒（定时检查从30秒变为20秒）（设置后，刷新页面生效）</label>
                             </div>
 
                             <div class="sc_live_panel_show_time_form_item">
-                                <input type="radio" id="sc_live_panel_show_time_sc_10_second_fullscreen" name="sc_live_panel_show_time_option" value="7" />
+                                <input type="radio" id="sc_live_panel_show_time_sc_10_second_fullscreen" name="sc_live_panel_show_time_option_fullscreen" value="7" />
                                 <label for="sc_live_panel_show_time_sc_10_second_fullscreen">过期距离SC发送10秒（定时检查从30秒变为10秒）（设置后，刷新页面生效）</label>
+                            </div>
+
+                            <div class="sc_live_panel_show_time_form_item">
+                                <input type="radio" id="sc_live_panel_show_time_sc_5_second_fullscreen" name="sc_live_panel_show_time_option_fullscreen" value="8" />
+                                <label for="sc_live_panel_show_time_sc_5_second_fullscreen">过期距离SC发送5秒（定时检查从30秒变为5秒）（设置后，刷新页面生效）</label>
                             </div>
                             <br>
                         </div>
@@ -7152,10 +7186,6 @@
                 } else {
                     sc_panel_show_time_each_same = 0.5;
                 }
-            } else if (sc_panel_show_time_mode === 6) {
-                sc_panel_show_time_each_same = 0.333;
-            } else if (sc_panel_show_time_mode === 7) {
-                sc_panel_show_time_each_same = 0.167;
             }
 
             sc_live_panel_show_time_click_stop_flag = $(document).find('#sc_live_panel_show_time_click_stop').is(':checked');
@@ -7208,10 +7238,6 @@
                 } else {
                     sc_panel_show_time_each_same = 0.5;
                 }
-            } else if (sc_panel_show_time_mode === 6) {
-                sc_panel_show_time_each_same = 0.333;
-            } else if (sc_panel_show_time_mode === 7) {
-                sc_panel_show_time_each_same = 0.167;
             }
 
             sc_live_panel_show_time_click_stop_flag = $(document).find('#sc_live_panel_show_time_click_stop_fullscreen').is(':checked');
@@ -11613,7 +11639,6 @@
                 }
 
                 let tmp_sc_item = $(current_sc_div).clone(); // 为了去掉animation的影响
-                sc_side_fold_out_one(tmp_sc_item, true);
                 tmp_sc_item.width(current_sc_div.clientWidth);
                 tmp_sc_item.height(current_sc_div.clientHeight);
                 tmp_sc_item.css('animation', 'unset');
@@ -12218,6 +12243,9 @@
         } else if (sc_panel_show_time_mode === 7) {
             // 10秒
             check_interval_time = 10000;
+        } else if (sc_panel_show_time_mode === 8) {
+            // 5秒
+            check_interval_time = 5000;
         }
 
         setInterval(() => {
